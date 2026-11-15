@@ -1,0 +1,19 @@
+[project]
+name = "ipari-hibadetektalas"
+version = "0.1.0"
+description = "Felügyelet nélküli ipari hibadetektálás: PCA vs. konvolúciós autoenkóder vs. PatchCore (transzfer tanulás)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::optuna.exceptions.ExperimentalWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["notebooks"]  # a notebook cellás importjai szándékosak
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E702"]

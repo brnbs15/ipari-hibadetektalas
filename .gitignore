@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+data/mvtec/
+data/own/
+data/own_raw/
+data/synthetic/
+data/cache/
+results/
+*.tar.xz
