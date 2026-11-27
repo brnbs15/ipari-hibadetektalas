@@ -1,5 +1,3 @@
-"""A három összehasonlított módszer."""
-
 from .autoencoder import AutoencoderDetector
 from .base import AnomalyDetector
 from .patchcore import PatchCoreDetector

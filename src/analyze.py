@@ -1,11 +1,3 @@
-"""Az összes futás összesítése: táblázatok (Markdown + CSV) és ábrák a dokumentációhoz.
-
-    python -m src.analyze                 # minden, ami a results/ alatt van
-    python -m src.analyze --root data/mvtec --root data/own   # a minőségi ábrákhoz kellenek a képek is
-
-Kimenet: results/summary/  (report.md, *.csv, fig_*.png)
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -43,7 +35,6 @@ def collect() -> pd.DataFrame:
 
 
 def best_tag(df: pd.DataFrame) -> pd.DataFrame:
-    """Módszerenként a 'tuned' futás, ha van, különben a 'default' (a fő összehasonlításhoz)."""
     main = df[df["tag"].isin(["default", "tuned"])].copy()
     main["rank"] = (main["tag"] == "tuned").astype(int)
     return main.sort_values("rank").groupby(["dataset", "category", "method"], as_index=False).last()
@@ -133,7 +124,6 @@ def fig_roc(df: pd.DataFrame, dataset: str, path: Path) -> None:
 
 
 def fig_qualitative(df: pd.DataFrame, root: Path, category: str, path: Path, max_rows: int = 5) -> None:
-    """Soronként egy tesztkép: eredeti, maszk, és a három módszer hőtérképe ugyanarra a képre."""
     d = df[(df["dataset"] == root.name) & (df["category"] == category)]
     methods = [m for m in METHOD_ORDER if m in set(d["method"])]
     if not methods:
@@ -282,8 +272,8 @@ def fig_speed(df: pd.DataFrame, path: Path) -> None:
 # ---------------------------------------------------------------- összesítés
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", action="append", default=[], help="adathalmaz-gyökér a minőségi ábrákhoz")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", action="append", default=[])
     args = ap.parse_args()
     setup()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -328,7 +318,6 @@ def main() -> None:
     ablations = df[~df["tag"].isin(["default", "tuned"])]
     if len(ablations):
         cols = ["dataset", "category", "method", "tag", "image_auroc", "pixel_auroc", "aupro", "fit_sec"]
-        # az ablációk az alapbeállításból egyetlen paramétert változtatnak, ezért ahhoz hasonlítjuk őket
         ref = df[df["tag"] == "default"][cols[:3] + ["image_auroc"]].rename(columns={"image_auroc": "alap AUROC"})
         a = ablations[cols].merge(ref, on=["dataset", "category", "method"], how="left")
         a.to_csv(OUT / "ablations.csv", index=False)

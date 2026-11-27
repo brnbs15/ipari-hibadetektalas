@@ -1,13 +1,3 @@
-"""Kicsi, mesterséges MVTec-formátumú adathalmaz a kód teszteléséhez (GPU és letöltés nélkül).
-
-Hibátlan kép: sima, enyhén zajos csíkos textúra. Hibák: "karc" (vékony sötét vonal) és "folt" (világos kör),
-pixelszintű maszkkal együtt.
-
-    python -m src.synthetic --out data/synthetic
-"""
-
-from __future__ import annotations
-
 import argparse
 from pathlib import Path
 

@@ -1,5 +1,3 @@
-"""Közös beállítások és segédfüggvények: seed, eszköz, útvonalak, eredmények mentése."""
-
 from __future__ import annotations
 
 import csv
@@ -14,16 +12,14 @@ import numpy as np
 import torch
 
 SEED = 42
-IMAGE_SIZE = 256  # minden módszer térképét erre a felbontásra hozzuk vissza, a maszkok is ekkorák
+IMAGE_SIZE = 256
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
 
-# az MVTec AD kategóriái, amelyeken alapból futtatunk (2 tárgy, 1 textúra, 1 nehéz eset)
 DEFAULT_CATEGORIES = ["bottle", "hazelnut", "carpet", "screw"]
 
 
 def set_seed(seed: int = SEED) -> None:
-    """Minden véletlenforrás rögzítése, hogy a futások megismételhetők legyenek."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -36,7 +32,6 @@ def get_device() -> torch.device:
 
 
 def run_dir(dataset: str, category: str, method: str, tag: str = "default") -> Path:
-    """results/<adathalmaz>/<kategória>/<módszer>/<címke>/"""
     path = RESULTS_DIR / dataset / category / method / tag
     path.mkdir(parents=True, exist_ok=True)
     return path
@@ -66,7 +61,6 @@ def _json_default(o: Any) -> Any:
 
 
 def append_run_log(row: dict[str, Any]) -> None:
-    """Minden futás egy sort kap a results/runs.csv naplóban (a dokumentáció változásnaplójához)."""
     path = RESULTS_DIR / "runs.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
     row = {"timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), **row}
@@ -76,7 +70,6 @@ def append_run_log(row: dict[str, Any]) -> None:
     if exists:
         with open(path, encoding="utf-8", newline="") as f:
             header = next(csv.reader(f), None) or list(flat)
-        # ha új oszlop jönne, a meglévő fejlécet bővítjük
         header += [k for k in flat if k not in header]
     else:
         header = list(flat)

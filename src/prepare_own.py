@@ -1,21 +1,3 @@
-"""A saját (telefonnal fotózott) képek átalakítása MVTec-formátumra.
-
-Bemenet (ahogy a telefonról átmásolod):
-    data/own_raw/<kategória>/good/*.jpg          hibátlan darabok
-    data/own_raw/<kategória>/<hibatípus>/*.jpg   hibás darabok, hibatípusonként külön mappa (pl. broken, crack)
-
-Kimenet:
-    data/own/<kategória>/train/good/   a hibátlan képek ~75%-a (ebből tanulnak a módszerek)
-    data/own/<kategória>/test/good/    a maradék hibátlan
-    data/own/<kategória>/test/<hiba>/  minden hibás kép
-
-A képeket középről négyzetesre vágjuk és 512x512-re kicsinyítjük, az EXIF-forgatást figyelembe vesszük.
-A felosztás seedelt, a fájlnevek elrejtik az eredeti nevet (képek sorrendje = eredeti név szerinti sorrend).
-Pixelszintű maszk nincs, ezért a saját adathalmazon csak kép szintű mérőszámokat számolunk.
-
-    python -m src.prepare_own --category cookie
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -68,7 +50,7 @@ def prepare(raw_root: Path, out_root: Path, category: str, train_frac: float, si
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser()
     ap.add_argument("--raw", default="data/own_raw")
     ap.add_argument("--out", default="data/own")
     ap.add_argument("--category", nargs="+", required=True)

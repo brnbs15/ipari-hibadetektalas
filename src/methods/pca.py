@@ -1,10 +1,3 @@
-"""Hagyományos módszer: PCA-rekonstrukció.
-
-A hibátlan képekből (lekicsinyítve, sorvektorrá lapítva) főkomponens-analízissel egy alacsony dimenziós
-alteret tanulunk. Egy új képet levetítünk erre az altérre és visszaállítjuk; ahol a visszaállítás nagyon
-eltér az eredetitől, ott valószínűleg hiba van. Ez a lineáris "autoenkóder", az összehasonlítás alapja.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -25,8 +18,8 @@ class PCADetector(AnomalyDetector):
     @staticmethod
     def default_params() -> dict[str, Any]:
         return {
-            "size": 64,          # erre a felbontásra kicsinyítünk (64x64x3 = 12288 dimenzió)
-            "n_components": 0.95,  # egész szám: komponensek száma; tört: megtartott variancia aránya
+            "size": 64,
+            "n_components": 0.95,
             "grayscale": False,
             "sigma": 4.0,
         }

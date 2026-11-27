@@ -1,16 +1,3 @@
-"""Adatbetöltés MVTec AD-formátumú mappákból (az MVTec AD és a saját fotós adathalmaz is ilyen).
-
-Elvárt szerkezet:
-    <root>/<kategória>/train/good/*.png|jpg            csak hibátlan képek (ezekből tanul minden módszer)
-    <root>/<kategória>/test/good/*                     hibátlan tesztképek
-    <root>/<kategória>/test/<hibatípus>/*              hibás tesztképek
-    <root>/<kategória>/ground_truth/<hibatípus>/<név>_mask.png   (opcionális) pixelszintű maszkok
-
-Az MVTec-ben nincs validációs halmaz, a hibás képek csak a tesztben vannak. Ha a hiperparamétereket a
-teszten hangolnánk, túl optimista számokat kapnánk, ezért a tesztet hibatípusonként rétegezve kettévágjuk:
-VALIDÁCIÓ (hangolás, küszöb választása) és TESZT (csak a végső számokhoz).
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -29,13 +16,7 @@ CACHE_DIR = ROOT / "data" / "cache"
 
 @dataclass
 class Split:
-    """Egy adathalmaz-rész memóriában.
-
-    images: uint8, (N, 3, H, W); labels: 0 = hibátlan, 1 = hibás;
-    masks: uint8 {0,1}, (N, H, W), vagy None, ha az adathalmazhoz nincs pixelszintű címke.
-    """
-
-    images: torch.Tensor
+    images: torch.Tensor  # uint8 (N, 3, H, W)
     labels: np.ndarray
     masks: torch.Tensor | None
     defect_types: list[str]
@@ -82,13 +63,12 @@ def _mask_path(cat_dir: Path, defect: str, img_path: Path) -> Path | None:
 
 
 def _load_split(cat_dir: Path, part: str, size: int) -> Split:
-    """train vagy test mappa beolvasása."""
     part_dir = cat_dir / part
     if not part_dir.is_dir():
         raise FileNotFoundError(f"nincs ilyen mappa: {part_dir}")
     defects = sorted(d.name for d in part_dir.iterdir() if d.is_dir())
     if part == "train":
-        defects = ["good"]  # tanításhoz csak a hibátlan képek kellenek
+        defects = ["good"]
     has_gt = (cat_dir / "ground_truth").is_dir()
 
     images, labels, masks, types, paths = [], [], [], [], []
@@ -111,7 +91,6 @@ def _load_split(cat_dir: Path, part: str, size: int) -> Split:
 
 
 def stratified_val_test(split: Split, val_frac: float = 0.4, seed: int = SEED) -> tuple[np.ndarray, np.ndarray]:
-    """A teszthalmaz kettévágása hibatípusonként rétegezve. Minden típusból legalább 1 kép a tesztbe kerül."""
     rng = np.random.default_rng(seed)
     val_idx, test_idx = [], []
     types = np.array(split.defect_types)
@@ -132,7 +111,7 @@ def load_category(
     seed: int = SEED,
     use_cache: bool = True,
 ) -> dict[str, Split]:
-    """Egy kategória betöltése: {'train', 'val', 'test'}. Az első betöltés után gyorsítótárból jön."""
+    """{'train', 'val', 'test'} split betöltése, cache-elve."""
     cat_dir = Path(root) / category
     if not cat_dir.is_dir():
         raise FileNotFoundError(
@@ -159,7 +138,6 @@ def load_category(
 
 
 def describe(splits: dict[str, Split]) -> dict[str, dict[str, int]]:
-    """Darabszámok részenként és hibatípusonként (a dokumentáció adattáblázatához)."""
     out: dict[str, dict[str, int]] = {}
     for name, s in splits.items():
         counts: dict[str, int] = {}
@@ -170,5 +148,4 @@ def describe(splits: dict[str, Split]) -> dict[str, dict[str, int]]:
 
 
 def to_float(images: torch.Tensor) -> torch.Tensor:
-    """uint8 [0, 255] -> float [0, 1]"""
     return images.float().div_(255.0)

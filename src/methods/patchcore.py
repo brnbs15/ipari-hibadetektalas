@@ -1,13 +1,3 @@
-"""Transzfer tanulás: PatchCore-szerű módszer (Roth et al., 2022 nyomán).
-
-Egy ImageNet-en előtanított CNN-t (ResNet) nem tanítunk tovább, csak jellemzőkinyerőként használjuk.
-A középső rétegek (layer2, layer3) kimenetei minden képrészlethez (patch) egy leíró vektort adnak; ezek
-"általános" vizuális jellemzők (élek, textúrák, formák), ezért jól átvihetők az ipari képekre is.
-A hibátlan tanítóképek összes patch-vektorát egy memóriabankba gyűjtjük, amit mohó magkészlet-
-kiválasztással (greedy coreset) ritkítunk. Egy tesztkép minden patch-ére megnézzük a legközelebbi
-memóriabeli szomszéd távolságát: ami messze van mindentől, amit hibátlan képen láttunk, az gyanús.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -36,14 +26,12 @@ def build_backbone(name: str, pretrained: bool) -> nn.Module:
 
 
 class FeatureExtractor(nn.Module):
-    """A ResNet köztes rétegeinek kimenetei, helyi átlagolással és közös felbontásra hozva."""
-
     def __init__(self, backbone: str, layers: list[str], pretrained: bool, pool: int):
         super().__init__()
         self.net = build_backbone(backbone, pretrained).eval()
         for prm in self.net.parameters():
             prm.requires_grad_(False)
-        self.layers = sorted(layers)  # layer1 < layer2 < ... (a forward sorrendben járja be őket)
+        self.layers = sorted(layers)
         self.pool = pool
 
     @torch.no_grad()
@@ -61,7 +49,7 @@ class FeatureExtractor(nn.Module):
         target_hw = feats[self.layers[0]].shape[-2:]
         for name in self.layers:
             f = feats[name]
-            if self.pool > 1:  # a szomszédos patch-ek átlagolása: kicsit nagyobb látómező, robusztusabb leíró
+            if self.pool > 1:
                 f = F.avg_pool2d(f, self.pool, stride=1, padding=self.pool // 2, count_include_pad=False)
             if f.shape[-2:] != target_hw:
                 f = F.interpolate(f, size=target_hw, mode="bilinear", align_corners=False)
@@ -70,9 +58,6 @@ class FeatureExtractor(nn.Module):
 
 
 def greedy_coreset(features: torch.Tensor, n_select: int, proj_dim: int = 128, seed: int = 0) -> torch.Tensor:
-    """Mohó k-centrum kiválasztás: mindig azt a pontot vesszük be, amelyik a legmesszebb van az eddig
-    kiválasztottaktól, így kevés ponttal is lefedjük a jellemzőteret. A távolságokat véletlen vetítés
-    után számoljuk (gyorsítás). Visszaadja a kiválasztott indexeket."""
     n, d = features.shape
     gen = torch.Generator(device="cpu").manual_seed(seed)
     if proj_dim and proj_dim < d:
@@ -99,12 +84,12 @@ class PatchCoreDetector(AnomalyDetector):
         return {
             "backbone": "wide_resnet50_2",
             "layers": "layer2+layer3",
-            "pretrained": True,       # False: véletlen súlyok -> megmutatja, mennyit ad az ImageNet-előtanítás
+            "pretrained": True,
             "size": 224,
             "pool": 3,
             "coreset": "greedy",      # greedy | random | none
             "coreset_ratio": 0.1,
-            "k": 1,                   # ennyi legközelebbi szomszéd átlagos távolsága a patch pontszáma
+            "k": 1,
             "batch_size": 16,
             "sigma": 4.0,
         }

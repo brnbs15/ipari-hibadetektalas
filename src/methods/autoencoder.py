@@ -1,12 +1,3 @@
-"""Mélytanulásos módszer: konvolúciós autoenkóder (Bergmann et al., 2019 nyomán).
-
-Az autoenkóder csak hibátlan képeken tanul meg tömöríteni és visszaállítani. A szűk keresztmetszet
-(látens vektor) miatt elvileg csak azt tudja jól visszaadni, amit tanuláskor látott, a hibát nem;
-a rekonstrukciós hiba térképe így kijelöli a hibás területet. A hiba mérhető pixelenkénti négyzetes
-eltéréssel (MSE) vagy strukturális hasonlósággal (SSIM), és opcionálisan zajszűrő (denoising) változatban
-is tanítható (a bemenethez zajt adunk, a célkép a tiszta kép).
-"""
-
 from __future__ import annotations
 
 import math
@@ -22,7 +13,7 @@ from ..common import get_device
 from ..data import to_float
 from .base import AnomalyDetector, batched
 
-BOTTLENECK_HW = 8  # a kódoló 8x8-as térbeli felbontásig csökkent, utána jön a teljesen összekötött szűk keresztmetszet
+BOTTLENECK_HW = 8
 
 
 def _block(cin: int, cout: int, down: bool) -> nn.Sequential:
@@ -68,7 +59,6 @@ class ConvAutoencoder(nn.Module):
 
 
 def ssim_map(x: torch.Tensor, y: torch.Tensor, window: int = 11, sigma: float = 1.5) -> torch.Tensor:
-    """Pixelenkénti SSIM (N, H, W), a csatornákon átlagolva. x, y: [0, 1] tartományú (N, C, H, W)."""
     c = x.shape[1]
     coords = torch.arange(window, dtype=x.dtype, device=x.device) - window // 2
     g = torch.exp(-(coords**2) / (2 * sigma**2))
@@ -97,13 +87,13 @@ class AutoencoderDetector(AnomalyDetector):
             "size": 128,
             "base_channels": 32,
             "latent_dim": 128,
-            "loss": "mse",         # mse | ssim | mse_ssim
-            "score": "mse",        # mse | ssim  (mivel mérjük a rekonstrukciós hibát a térképhez)
-            "noise_std": 0.0,      # > 0: zajszűrő autoenkóder
-            "flip": False,         # véletlen vízszintes/függőleges tükrözés tanításkor
+            "loss": "mse",
+            "score": "mse",
+            "noise_std": 0.0,
+            "flip": False,
             "lr": 1e-3,
             "weight_decay": 0.0,
-            "epochs": 60,          # a hangolás is ennyivel fut, így az alap és a hangolt változat összevethető
+            "epochs": 60,
             "batch_size": 16,
             "sigma": 4.0,
         }
@@ -138,8 +128,6 @@ class AutoencoderDetector(AnomalyDetector):
         epoch_callback: Callable[[int, AutoencoderDetector], None] | None = None,
         eval_every: int = 10,
     ) -> None:
-        """epoch_callback: a hiperparaméter-kereséshez, minden eval_every. epoch után meghívjuk
-        (validációs AUROC-ot számol és szükség esetén leállítja a reménytelen próbát)."""
         p = self.params
         self.model = ConvAutoencoder(int(p["size"]), int(p["base_channels"]), int(p["latent_dim"])).to(self.device)
         opt = torch.optim.Adam(self.model.parameters(), lr=float(p["lr"]), weight_decay=float(p["weight_decay"]))

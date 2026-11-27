@@ -1,11 +1,3 @@
-"""Egy kísérlet futtatása: tanítás a hibátlan képeken, kiértékelés a validációs és a teszthalmazon.
-
-Példák:
-    python -m src.run --root data/mvtec --category bottle --method patchcore
-    python -m src.run --root data/mvtec --category bottle --method autoencoder --params '{"latent_dim": 64}' --tag lat64
-    python -m src.run --root data/mvtec --category bottle --method autoencoder --tuned   # Optuna legjobbja
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -24,8 +16,6 @@ from .metrics import evaluate, image_auroc
 
 
 def visual_indices(split: Split, per_type: int = 2, n_good: int = 2) -> np.ndarray:
-    """Determinisztikus képválasztás az ábrákhoz: hibatípusonként az első néhány + pár hibátlan.
-    Minden módszer ugyanazokat a képeket kapja, így az ábrák összevethetők."""
     idx: list[int] = []
     types = np.array(split.defect_types)
     for t in sorted(set(split.defect_types)):
@@ -60,7 +50,6 @@ def run_experiment(
 
     has_masks = val.masks is not None
     val_m = evaluate(val.labels, val_scores, val.masks.numpy() if has_masks else None, val_maps)
-    # a küszöb a validációról jön, a teszten nem nyúlunk hozzá
     test_m = evaluate(test.labels, test_scores, test.masks.numpy() if has_masks else None, test_maps,
                       threshold=val_m["threshold"])
     test_m["f1_oracle"] = evaluate(test.labels, test_scores, localization=False)["f1"]  # csak összehasonlításnak
@@ -120,8 +109,8 @@ def tuned_params(dataset: str, category: str, method: str) -> dict[str, Any]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", default="data/mvtec", help="az adathalmaz gyökere (MVTec-formátum)")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default="data/mvtec")
     ap.add_argument("--category", nargs="+", required=True)
     ap.add_argument("--method", nargs="+", required=True, choices=["pca", "autoencoder", "patchcore"])
     ap.add_argument("--params", default=None, help="JSON, felülírja az alapértékeket")

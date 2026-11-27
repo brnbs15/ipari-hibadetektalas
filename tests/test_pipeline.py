@@ -1,7 +1,3 @@
-"""Gyors tesztek mesterséges adaton (CPU-n kb. egy perc): python -m pytest -q"""
-
-from __future__ import annotations
-
 import numpy as np
 import pytest
 
@@ -20,7 +16,6 @@ def dataset(tmp_path_factory):
 
 @pytest.fixture(autouse=True)
 def isolated_results(tmp_path, monkeypatch):
-    """A tesztek ne írjanak a valódi results/ és data/cache mappába."""
     monkeypatch.setattr(common, "RESULTS_DIR", tmp_path / "results")
     monkeypatch.setattr(data, "CACHE_DIR", tmp_path / "cache")
 

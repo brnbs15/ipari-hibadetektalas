@@ -1,5 +1,3 @@
-"""A három módszer közös felülete és segédfüggvényei."""
-
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -13,9 +11,6 @@ from ..common import IMAGE_SIZE
 
 
 class AnomalyDetector(ABC):
-    """Minden módszer csak hibátlan képekből tanul (fit), és képenként egy anomália-pontszámot,
-    valamint egy pixelszintű anomália-térképet ad (predict)."""
-
     name: str = "base"
 
     def __init__(self, **params: Any) -> None:
@@ -26,18 +21,12 @@ class AnomalyDetector(ABC):
         return {}
 
     @abstractmethod
-    def fit(self, train_images: torch.Tensor) -> None:
-        """train_images: uint8 (N, 3, H, W), csak hibátlan képek."""
+    def fit(self, train_images: torch.Tensor) -> None: ...
 
     @abstractmethod
-    def anomaly_maps(self, images: torch.Tensor) -> torch.Tensor:
-        """Nyers anomália-térképek, float (N, h, w), tetszőleges felbontásban."""
+    def anomaly_maps(self, images: torch.Tensor) -> torch.Tensor: ...
 
     def predict(self, images: torch.Tensor) -> tuple[np.ndarray, np.ndarray]:
-        """(képpontszámok (N,), térképek (N, IMAGE_SIZE, IMAGE_SIZE)).
-
-        A képpontszám a simított térkép maximuma: egy kép annyira gyanús, amennyire a leggyanúsabb pontja.
-        """
         maps = self.anomaly_maps(images)
         maps = resize_maps(maps, IMAGE_SIZE)
         maps = gaussian_blur(maps, float(self.params.get("sigma", 4.0)))
@@ -59,7 +48,6 @@ def gaussian_kernel(sigma: float, device: torch.device | str = "cpu") -> torch.T
 
 
 def gaussian_blur(maps: torch.Tensor, sigma: float) -> torch.Tensor:
-    """Szeparábilis Gauss-simítás (N, H, W) térképekre; sigma <= 0 esetén nem csinál semmit."""
     if sigma <= 0:
         return maps
     k = gaussian_kernel(sigma, maps.device)

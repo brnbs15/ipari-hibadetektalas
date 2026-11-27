@@ -1,13 +1,3 @@
-"""Hiperparaméter-optimalizálás Optunával (TPE mintavételező), CSAK a validációs halmazon.
-
-A teszthalmazt a keresés során egyszer sem nézzük meg; a legjobb beállítással utána a run.py --tuned
-futtat egy végső kísérletet. Az autoenkóder reménytelen próbáit menet közben leállítjuk (MedianPruner).
-A tanulmány SQLite-ba mentődik, így megszakadás után folytatható (Colabban érdemes Drive-ra tenni).
-
-Példa:
-    python -m src.hpo --root data/mvtec --category bottle --method autoencoder --trials 25
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -66,7 +56,6 @@ SPACES: dict[str, SearchSpace] = {"pca": space_pca, "autoencoder": space_autoenc
 
 
 def objective_value(val: Split, scores: np.ndarray, maps: np.ndarray, objective: str) -> float:
-    """'image': kép-AUROC; 'mean': a kép- és pixel-AUROC átlaga (ha van maszk), így a lokalizáció is számít."""
     img = image_auroc(val.labels, scores)
     if objective == "image" or val.masks is None:
         return img
@@ -116,7 +105,6 @@ def optimize(
         sampler=optuna.samplers.TPESampler(seed=SEED),
         pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=20),
     )
-    # az első próba mindig az alapbeállítás, így látszik, mennyit javított a keresés
     if len(study.trials) == 0:
         defaults = build(method).params
         study.enqueue_trial({k: v for k, v in defaults.items() if k in _space_keys(method)})
@@ -147,7 +135,6 @@ def optimize(
 
 
 def _space_keys(method: str) -> set[str]:
-    """A keresési tér paraméterneveinek kiolvasása egy "száraz" próbával."""
     keys: set[str] = set()
 
     class Recorder:
@@ -164,14 +151,14 @@ def _space_keys(method: str) -> set[str]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="data/mvtec")
     ap.add_argument("--category", nargs="+", required=True)
     ap.add_argument("--method", nargs="+", required=True, choices=list(SPACES))
     ap.add_argument("--trials", type=int, default=25)
     ap.add_argument("--objective", choices=["image", "mean"], default="mean")
-    ap.add_argument("--epochs", type=int, default=60, help="az autoenkóder epochszáma a keresés alatt")
-    ap.add_argument("--timeout", type=float, default=None, help="másodperc, kategóriánként és módszerenként")
+    ap.add_argument("--epochs", type=int, default=60)
+    ap.add_argument("--timeout", type=float, default=None)
     args = ap.parse_args()
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     for category in args.category:
