@@ -101,10 +101,10 @@ def run_experiment(
     return result
 
 
-def tuned_params(dataset: str, category: str, method: str) -> dict[str, Any]:
+def tuned_params(dataset: str, category: str, method: str) -> dict[str, Any] | None:
     path = common.RESULTS_DIR / "hpo" / f"{dataset}_{category}_{method}" / "best_params.json"
     if not path.exists():
-        raise FileNotFoundError(f"nincs hangolt paraméter: {path} (előbb: python -m src.hpo ...)")
+        return None
     return load_json(path)
 
 
@@ -120,12 +120,22 @@ def main() -> None:
     ap.add_argument("--tag", default=None)
     args = ap.parse_args()
 
+    if args.params_file and not Path(args.params_file).exists():
+        print(f"FIGYELEM: {args.params_file} nem található, kihagyva")
+        return
     extra = load_json(Path(args.params_file)) if args.params_file else {}
     extra.update(json.loads(args.params) if args.params else {})
     dataset = Path(args.root).name
     for category in args.category:
         for method in args.method:
-            params = {**(tuned_params(dataset, category, method) if args.tuned else {}), **extra}
+            if args.tuned:
+                tp = tuned_params(dataset, category, method)
+                if tp is None:
+                    print(f"[{dataset}/{category}] {method}: nincs hangolt paraméter, kihagyva")
+                    continue
+                params = {**tp, **extra}
+            else:
+                params = {**extra}
             tag = args.tag or ("tuned" if args.tuned else "default")
             run_experiment(args.root, category, method, params, tag)
 
