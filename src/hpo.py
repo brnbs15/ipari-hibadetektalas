@@ -109,7 +109,7 @@ def optimize(
         defaults = build(method).params
         study.enqueue_trial({k: v for k, v in defaults.items() if k in _space_keys(method)})
     remaining = max(0, n_trials - len([t for t in study.trials if t.state.is_finished()]))
-    study.optimize(run_trial, n_trials=remaining, timeout=timeout, gc_after_trial=True)
+    study.optimize(run_trial, n_trials=remaining, timeout=timeout, gc_after_trial=True, catch=(Exception,))
 
     best = {**build(method).params, **study.best_params, **fixed}
     save_json(best, out_dir / "best_params.json")
