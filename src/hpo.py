@@ -43,9 +43,10 @@ def space_autoencoder(t: optuna.Trial) -> dict[str, Any]:
 def space_patchcore(t: optuna.Trial) -> dict[str, Any]:
     return {
         "backbone": t.suggest_categorical("backbone", ["resnet18", "wide_resnet50_2"]),
-        "layers": t.suggest_categorical("layers", ["layer2+layer3", "layer1+layer2", "layer2", "layer3"]),
+        # layer1+layer2 (64×64-es térkép) és 25%-os magkészlet mellett a hazelnut-keresés T4-en 1 óra alatt sem végzett
+        "layers": t.suggest_categorical("layers", ["layer2+layer3", "layer2", "layer3"]),
         "pool": t.suggest_categorical("pool", [1, 3, 5]),
-        "coreset_ratio": t.suggest_categorical("coreset_ratio", [0.01, 0.05, 0.1, 0.25]),
+        "coreset_ratio": t.suggest_categorical("coreset_ratio", [0.01, 0.05, 0.1]),
         "k": t.suggest_categorical("k", [1, 3, 9]),
         "size": t.suggest_categorical("size", [224, 256]),
         "sigma": t.suggest_float("sigma", 0.0, 8.0),
@@ -158,7 +159,7 @@ def main() -> None:
     ap.add_argument("--trials", type=int, default=25)
     ap.add_argument("--objective", choices=["image", "mean"], default="mean")
     ap.add_argument("--epochs", type=int, default=60)
-    ap.add_argument("--timeout", type=float, default=None)
+    ap.add_argument("--timeout", type=float, default=600, help="másodperc / kategória × módszer")
     args = ap.parse_args()
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     for category in args.category:
