@@ -11,18 +11,19 @@ darabokat (karc, repedés, hiányzó rész, szennyeződés). Három megközelít
 | Konvolúciós autoenkóder | mélytanulás (a semmiből) | MSE/SSIM veszteség, zajszűrő változat; rekonstrukciós hiba |
 | PatchCore | transzfer tanulás | ImageNet-en előtanított Wide ResNet-50 patch-jellemzői + memóriabank + legközelebbi szomszéd |
 
-**Adat:** MVTec AD (`bottle`, `hazelnut`, `carpet`, `screw`) + saját, telefonnal fotózott adathalmaz (`docs/sajat_adathalmaz.md`).
+**Adat:** MVTec AD (`bottle`, `hazelnut`, `carpet`, `screw`). Egy saját, telefonnal fotózott adathalmazhoz a protokoll
+és az előkészítő kód kész (`docs/sajat_adathalmaz.md`, `src/prepare_own.py`), a fotózás nem készült el.
 **Kiértékelés:** kép- és pixelszintű AUROC, AUPRO, F1. A teszthalmazt hibatípusonként rétegezve kettévágjuk:
 a **validációs** felén történik a hiperparaméter-keresés (Optuna) és a küszöbválasztás, a **teszt** felén csak a végső mérés.
 
-## Futtatás Colabban (ajánlott, T4 GPU)
+## Futtatás Kaggle-ön (T4 GPU)
 
-1. Az MVTec AD automatikus letöltése nem működik, kézzel kell letölteni:
-   <https://www.mvtec.com/company/research/datasets/mvtec-ad> → `bottle.tar.xz`, `hazelnut.tar.xz`, `carpet.tar.xz`, `screw.tar.xz`
-   → Google Drive: `MyDrive/hibadetektalas/mvtec/`.
-2. (Opcionális) saját fotók: `MyDrive/hibadetektalas/own_raw/cookie/good|broken|crack|stain/`.
-3. `notebooks/ipari_hibadetektalas.ipynb` megnyitása Colabban, majd végigfuttatás. Kb. 3–4 óra, a nagy része a
-   hangolás. Az eredmények a Drive-ra kerülnek, így megszakadás után a keresés onnan folytatódik, ahol abbamaradt.
+1. `notebooks/ipari_hibadetektalas.ipynb` importálása Kaggle Notebookba; Settings: *Accelerator: GPU T4*, *Internet: on*
+   (telefonos azonosítás kell hozzá).
+2. **Save Version → Save & Run All (Commit)**. Így a futás a háttérben megy, a böngésző bezárható; az interaktív
+   (draft) session ezzel szemben leáll, ha nincs nyitva a böngésző. A notebook letölti a repót és a négy MVTec-kategóriát.
+3. Kb. 3 óra, a nagy része a hangolás. Az eredmény a verzió *Output* fülén: `results.zip` (összesítő táblák, ábrák,
+   Optuna-próbák, futási napló).
 
 ## Futtatás saját gépen
 
@@ -52,8 +53,8 @@ src/
   prepare_own.py     saját fotók átalakítása
   synthetic.py       mesterséges adathalmaz a tesztekhez
 tests/               pytest
-notebooks/           a teljes futás Colabban
-docs/dokumentacio.md a beadandó dokumentáció vázlata (irodalom, probléma, módszerek, eredmények helye)
+notebooks/           a teljes futás Kaggle-ön, kimenetekkel
+docs/dokumentacio.md a dokumentáció forrása (a .docx ebből készül)
 docs/sajat_adathalmaz.md   fotózási protokoll
 results/  (futáskor jön létre)  metrics.json, predictions.npz kísérletenként; runs.csv napló; hpo/; summary/
 ```
